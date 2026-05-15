@@ -3,148 +3,63 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>LeyLine Notes - M0RPH</title>
+  <title>LeyLine - M0RPH</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
-    body {
-      font-family: 'Segoe UI', sans-serif;
-      background: #1e1e2e;
-      color: #e2e8f0;
-      min-height: 100vh;
-      padding: 24px;
-    }
-
-    /* === HEADER === */
-    .header {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      margin-bottom: 24px;
-      justify-content: center;
-    }
+    body { font-family: 'Segoe UI', sans-serif; background: #1e1e2e; color: #e2e8f0; min-height: 100vh; padding: 24px; }
+    .header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; justify-content: center; position: relative; }
     .header img { width: 60px; height: 72px; object-fit: contain; }
     .header-teks h1 { font-size: 24px; font-weight: 700; }
     .header-teks p  { font-size: 13px; color: #94a3b8; }
-
-    /* === FORM INPUT === */
-    .form-card {
-      background: #2a2a3e;
-      border-radius: 12px;
-      padding: 20px 24px;
-      max-width: 700px;
-      margin: 0 auto 24px;
-    }
-    .form-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-bottom: 12px;
-    }
+    .btn-logout { position: absolute; right: 0; background: #3b3b52; color: #94a3b8; border: none; border-radius: 8px; padding: 8px 16px; font-size: 13px; cursor: pointer; transition: background 0.2s; }
+    .btn-logout:hover { background: #dc2626; color: white; }
+    .form-card { background: #2a2a3e; border-radius: 12px; padding: 20px 24px; max-width: 700px; margin: 0 auto 24px; }
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
     .form-group { display: flex; flex-direction: column; gap: 6px; }
     .form-group label { font-size: 12px; color: #94a3b8; }
-    .form-group input {
-      background: #3b3b52;
-      border: none;
-      border-radius: 8px;
-      padding: 10px 14px;
-      color: #e2e8f0;
-      font-size: 14px;
-      outline: none;
-      transition: box-shadow 0.2s;
-    }
+    .form-group input { background: #3b3b52; border: none; border-radius: 8px; padding: 10px 14px; color: #e2e8f0; font-size: 14px; outline: none; transition: box-shadow 0.2s; }
     .form-group input:focus { box-shadow: 0 0 0 2px #7c3aed; }
-
-    /* === TOMBOL === */
-    .btn-row {
-      display: flex;
-      gap: 10px;
-      justify-content: center;
-      margin-top: 8px;
-    }
-    .btn {
-      padding: 10px 24px;
-      border: none;
-      border-radius: 8px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: opacity 0.2s, transform 0.1s;
-    }
+    .btn-row { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+    .btn { padding: 10px 24px; border: none; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; transition: opacity 0.2s, transform 0.1s; }
     .btn:hover  { opacity: 0.85; }
     .btn:active { transform: scale(0.97); }
     .btn-tambah { background: #7c3aed; color: white; }
     .btn-hapus  { background: #dc2626; color: white; }
-
-    /* === DAFTAR PR === */
-    .section-title {
-      font-size: 15px;
-      font-weight: 700;
-      max-width: 700px;
-      margin: 0 auto 12px;
-    }
-    .grid-kartu {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 14px;
-      max-width: 700px;
-      margin: 0 auto;
-    }
-
-    /* === KARTU PR === */
-    .kartu {
-      background: #2a2a3e;
-      border-radius: 12px;
-      padding: 16px;
-      border: 1.5px solid #2a2a3e;
-      cursor: pointer;
-      transition: border-color 0.2s, transform 0.15s;
-    }
+    .section-title { font-size: 15px; font-weight: 700; max-width: 700px; margin: 0 auto 12px; }
+    .grid-kartu { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; max-width: 700px; margin: 0 auto; }
+    .kartu { background: #2a2a3e; border-radius: 12px; padding: 16px; border: 1.5px solid #2a2a3e; cursor: pointer; transition: border-color 0.2s, transform 0.15s; }
     .kartu:hover   { transform: translateY(-2px); }
     .kartu.dipilih { border-color: #7c3aed; }
-
     .kartu-mapel  { font-size: 11px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px; }
     .kartu-tugas  { font-size: 15px; font-weight: 600; margin-bottom: 12px; }
     .kartu-divider { border: none; border-top: 1px solid #3b3b52; margin-bottom: 10px; }
-
     .kartu-bawah  { display: flex; justify-content: space-between; align-items: center; }
     .kartu-deadline { font-size: 12px; color: #94a3b8; }
     .kartu-info   { font-size: 12px; font-weight: 600; }
-
     .kartu-badge  { text-align: right; margin-top: 6px; font-size: 11px; font-weight: 700; }
-
-    /* Warna status */
     .merah  { color: #ef4444; }
     .kuning { color: #f59e0b; }
     .hijau  { color: #22c55e; }
     .abu    { color: #64748b; }
-
-    /* === KOSONG === */
-    .kosong {
-      text-align: center;
-      color: #94a3b8;
-      padding: 40px;
-      font-size: 14px;
-    }
-
-    /* === RESPONSIVE === */
-    @media (max-width: 500px) {
-      .form-grid { grid-template-columns: 1fr; }
-    }
+    .kosong { text-align: center; color: #94a3b8; padding: 40px; font-size: 14px; }
+    .user-info { text-align: center; color: #94a3b8; font-size: 13px; margin-bottom: 16px; }
+    .user-info span { color: #7c3aed; font-weight: 600; }
+    @media (max-width: 500px) { .form-grid { grid-template-columns: 1fr; } .btn-logout { position: static; margin-top: 8px; } }
   </style>
 </head>
 <body>
 
-  <!-- HEADER -->
   <div class="header">
-    <img src="/static/logo.png" alt="Logo">
+    <img src="/static/Logo.png" alt="Logo">
     <div class="header-teks">
-      <h1>LeyLine Notes</h1>
-      <p>By : M0RPH</p>
+      <h1>LeyLine</h1>
+      <p>SMAN 2 Madiun</p>
     </div>
+    <button class="btn-logout" onclick="window.location.href='/logout'">Keluar</button>
   </div>
 
-  <!-- FORM INPUT -->
+  <p class="user-info">Halo, <span>{{ username }}</span>! 👋</p>
+
   <div class="form-card">
     <div class="form-grid">
       <div class="form-group">
@@ -166,42 +81,40 @@
     </div>
   </div>
 
-  <!-- DAFTAR PR -->
   <div class="section-title">Daftar PR</div>
   <div class="grid-kartu" id="grid-kartu">
     <div class="kosong">Belum ada PR. Tambahkan PR pertamamu!</div>
   </div>
 
   <script>
-    let indexDipilih = null;
+    let idDipilih = null;
 
-    // Format tanggal dari YYYY-MM-DD ke DD-MM-YYYY
     function formatTanggal(str) {
       if (!str) return "-";
       const [y, m, d] = str.split("-");
       return `${d}-${m}-${y}`;
     }
 
-    // Format tanggal dari DD-MM-YYYY ke YYYY-MM-DD (untuk input date)
-    function formatInput(str) {
-      if (!str) return "";
-      const [d, m, y] = str.split("-");
-      return `${y}-${m}-${d}`;
+    function badgeLabel(status) {
+      if (status === "merah")  return "Mendesak";
+      if (status === "kuning") return "Segera";
+      if (status === "hijau")  return "Aman";
+      return "—";
     }
 
     async function loadPR() {
       const res  = await fetch("/api/pr");
       const data = await res.json();
       const grid = document.getElementById("grid-kartu");
-      indexDipilih = null;
+      idDipilih  = null;
 
       if (data.length === 0) {
         grid.innerHTML = '<div class="kosong">Belum ada PR. Tambahkan PR pertamamu!</div>';
         return;
       }
 
-      grid.innerHTML = data.map((pr, i) => `
-        <div class="kartu" id="kartu-${i}" onclick="pilihKartu(${i})">
+      grid.innerHTML = data.map(pr => `
+        <div class="kartu" id="kartu-${pr.id}" onclick="pilihKartu(${pr.id})">
           <div class="kartu-mapel">${pr.mapel}</div>
           <div class="kartu-tugas">${pr.tugas}</div>
           <hr class="kartu-divider">
@@ -214,19 +127,10 @@
       `).join("");
     }
 
-    function badgeLabel(status) {
-      if (status === "merah")  return "Mendesak";
-      if (status === "kuning") return "Segera";
-      if (status === "hijau")  return "Aman";
-      return "—";
-    }
-
-    function pilihKartu(index) {
-      // Hapus pilihan lama
+    function pilihKartu(id) {
       document.querySelectorAll(".kartu").forEach(k => k.classList.remove("dipilih"));
-      // Pilih kartu baru
-      document.getElementById(`kartu-${index}`).classList.add("dipilih");
-      indexDipilih = index;
+      document.getElementById(`kartu-${id}`).classList.add("dipilih");
+      idDipilih = id;
     }
 
     async function tambahPR() {
@@ -252,15 +156,14 @@
     }
 
     async function hapusPR() {
-      if (indexDipilih === null) {
+      if (!idDipilih) {
         alert("Klik kartu PR yang ingin dihapus terlebih dahulu!");
         return;
       }
-      await fetch(`/api/pr/${indexDipilih}`, { method: "DELETE" });
+      await fetch(`/api/pr/${idDipilih}`, { method: "DELETE" });
       loadPR();
     }
 
-    // Load saat halaman dibuka
     loadPR();
   </script>
 

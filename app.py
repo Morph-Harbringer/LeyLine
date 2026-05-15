@@ -1,23 +1,37 @@
-from flask import Flask, render_template, request, jsonify
-import json
-import os
+from flask import Flask, render_template, request, jsonify, session, redirect, url_for
+from flask_sqlalchemy import SQLAlchemy
 from datetime import datetime
+import bcrypt
+import os
 
 app = Flask(__name__)
+app.secret_key = "morph_leyline_secret_2026"
 
-BASE_DIR  = os.path.dirname(os.path.abspath(__file__))
-PATH_DATA = os.path.join(BASE_DIR, "data.json")
+# === DATABASE ===
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+app.config["SQLALCHEMY_DATABASE_URI"] = f"sqlite:///{os.path.join(BASE_DIR, 'database.db')}"
+app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+db = SQLAlchemy(app)
 
-def load_data():
-    if not os.path.exists(PATH_DATA):
-        return []
-    with open(PATH_DATA, "r") as f:
-        return json.load(f)
+# === MODEL ===
+class User(db.Model):
+    id       = db.Column(db.Integer, primary_key=True)
+    username = db.Column(db.String(80), unique=True, nullable=False)
+    email    = db.Column(db.String(120), unique=True, nullable=False)
+    password = db.Column(db.String(200), nullable=False)
+    tugas    = db.relationship("Tugas", backref="user", lazy=True)
 
-def simpan_data(data):
-    with open(PATH_DATA, "w") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
+class Tugas(db.Model):
+    id       = db.Column(db.Integer, primary_key=True)
+    mapel    = db.Column(db.String(100), nullable=False)
+    tugas    = db.Column(db.String(200), nullable=False)
+    deadline = db.Column(db.String(20), nullable=False)
+    user_id  = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
 
+with app.app_context():
+    db.create_all()
+
+# === HELPER ===
 def hitung_sisa_hari(deadline_str):
     try:
         deadline = datetime.strptime(deadline_str, "%d-%m-%Y")
@@ -26,56 +40,120 @@ def hitung_sisa_hari(deadline_str):
     except ValueError:
         return None
 
+def info_deadline(sisa):
+    if sisa is None:
+        return "abu", "—"
+    elif sisa < 0:
+        return "merah", f"Lewat {abs(sisa)} hari!"
+    elif sisa == 0:
+        return "merah", "Hari ini!"
+    elif sisa == 1:
+        return "merah", "Besok!"
+    elif sisa <= 5:
+        return "kuning", f"{sisa} hari lagi"
+    else:
+        return "hijau", f"{sisa} hari lagi"
+
+def login_required(f):
+    from functools import wraps
+    @wraps(f)
+    def decorated(*args, **kwargs):
+        if "user_id" not in session:
+            return redirect(url_for("login"))
+        return f(*args, **kwargs)
+    return decorated
+
+# === ROUTES ===
 @app.route("/")
 def index():
-    return render_template("index.html")
+    if "user_id" not in session:
+        return redirect(url_for("login"))
+    return render_template("index.html", username=session["username"])
+
+@app.route("/register", methods=["GET", "POST"])
+def register():
+    if request.method == "POST":
+        data     = request.json
+        username = data["username"].strip()
+        email    = data["email"].strip()
+        password = data["password"]
+
+        if User.query.filter_by(username=username).first():
+            return jsonify({"success": False, "message": "Username sudah dipakai!"})
+        if User.query.filter_by(email=email).first():
+            return jsonify({"success": False, "message": "Email sudah terdaftar!"})
+
+        hashed = bcrypt.hashpw(password.encode(), bcrypt.gensalt()).decode()
+        user   = User(username=username, email=email, password=hashed)
+        db.session.add(user)
+        db.session.commit()
+        return jsonify({"success": True})
+
+    return render_template("register.html")
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        data     = request.json
+        username = data["username"].strip()
+        password = data["password"]
+
+        user = User.query.filter_by(username=username).first()
+        if not user or not bcrypt.checkpw(password.encode(), user.password.encode()):
+            return jsonify({"success": False, "message": "Username atau password salah!"})
+
+        session["user_id"]  = user.id
+        session["username"] = user.username
+        return jsonify({"success": True})
+
+    return render_template("login.html")
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
 
 @app.route("/api/pr", methods=["GET"])
+@login_required
 def get_pr():
-    data = load_data()
-    for pr in data:
-        sisa = hitung_sisa_hari(pr["deadline"])
-        pr["sisa_hari"] = sisa
-        if sisa is None:
-            pr["status"] = "abu"
-            pr["info"]   = "Tidak ada deadline"
-        elif sisa < 0:
-            pr["status"] = "merah"
-            pr["info"]   = f"Lewat {abs(sisa)} hari!"
-        elif sisa == 0:
-            pr["status"] = "merah"
-            pr["info"]   = "Hari ini!"
-        elif sisa == 1:
-            pr["status"] = "merah"
-            pr["info"]   = "Besok!"
-        elif sisa <= 5:
-            pr["status"] = "kuning"
-            pr["info"]   = f"{sisa} hari lagi"
-        else:
-            pr["status"] = "hijau"
-            pr["info"]   = f"{sisa} hari lagi"
-    return jsonify(data)
+    tugas_list = Tugas.query.filter_by(user_id=session["user_id"]).all()
+    result = []
+    for t in tugas_list:
+        sisa           = hitung_sisa_hari(t.deadline)
+        status, info   = info_deadline(sisa)
+        result.append({
+            "id"      : t.id,
+            "mapel"   : t.mapel,
+            "tugas"   : t.tugas,
+            "deadline": t.deadline,
+            "status"  : status,
+            "info"    : info
+        })
+    return jsonify(result)
 
 @app.route("/api/pr", methods=["POST"])
+@login_required
 def tambah_pr():
-    body = request.json
-    data = load_data()
-    data.append({
-        "mapel"   : body["mapel"],
-        "tugas"   : body["tugas"],
-        "deadline": body["deadline"]
-    })
-    simpan_data(data)
+    data  = request.json
+    tugas = Tugas(
+        mapel   = data["mapel"],
+        tugas   = data["tugas"],
+        deadline= data["deadline"],
+        user_id = session["user_id"]
+    )
+    db.session.add(tugas)
+    db.session.commit()
     return jsonify({"success": True})
 
-@app.route("/api/pr/<int:index>", methods=["DELETE"])
-def hapus_pr(index):
-    data = load_data()
-    if 0 <= index < len(data):
-        data.pop(index)
-        simpan_data(data)
-        return jsonify({"success": True})
-    return jsonify({"success": False}), 404
+@app.route("/api/pr/<int:tugas_id>", methods=["DELETE"])
+@login_required
+def hapus_pr(tugas_id):
+    tugas = Tugas.query.filter_by(id=tugas_id, user_id=session["user_id"]).first()
+    if not tugas:
+        return jsonify({"success": False}), 404
+    db.session.delete(tugas)
+    db.session.commit()
+    return jsonify({"success": True})
 
 if __name__ == "__main__":
     app.run(debug=True)
