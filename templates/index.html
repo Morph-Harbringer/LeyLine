@@ -71,9 +71,15 @@
         <input type="text" id="input-tugas" placeholder="contoh: Latihan Soal">
       </div>
     </div>
-    <div class="form-group" style="margin-bottom: 16px;">
-      <label>Deadline</label>
-      <input type="date" id="input-deadline">
+    <div class="form-grid" style="margin-bottom: 16px;">
+      <div class="form-group">
+        <label>Deadline</label>
+        <input type="date" id="input-deadline">
+      </div>
+      <div class="form-group">
+        <label>Jam Deadline</label>
+        <input type="time" id="input-jam" value="23:59">
+      </div>
     </div>
     <div class="btn-row">
       <button class="btn btn-tambah" onclick="tambahPR()">➕ Tambah PR</button>
@@ -119,7 +125,7 @@
           <div class="kartu-tugas">${pr.tugas}</div>
           <hr class="kartu-divider">
           <div class="kartu-bawah">
-            <span class="kartu-deadline">📅 ${pr.deadline}</span>
+            <span class="kartu-deadline">📅 ${pr.deadline} ⏰ ${pr.jam}</span>
             <span class="kartu-info ${pr.status}">● ${pr.info}</span>
           </div>
           <div class="kartu-badge ${pr.status}">${badgeLabel(pr.status)}</div>
@@ -137,6 +143,7 @@
       const mapel    = document.getElementById("input-mapel").value.trim();
       const tugas    = document.getElementById("input-tugas").value.trim();
       const deadline = formatTanggal(document.getElementById("input-deadline").value);
+      const jam      = document.getElementById("input-jam").value || "23:59";
 
       if (!mapel || !tugas) {
         alert("Mata pelajaran dan tugas harus diisi!");
@@ -146,12 +153,13 @@
       await fetch("/api/pr", {
         method : "POST",
         headers: { "Content-Type": "application/json" },
-        body   : JSON.stringify({ mapel, tugas, deadline })
+        body   : JSON.stringify({ mapel, tugas, deadline, jam })
       });
 
       document.getElementById("input-mapel").value    = "";
       document.getElementById("input-tugas").value    = "";
       document.getElementById("input-deadline").value = "";
+      document.getElementById("input-jam").value      = "23:59";
       loadPR();
     }
 

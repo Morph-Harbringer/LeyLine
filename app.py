@@ -26,33 +26,41 @@ class Tugas(db.Model):
     mapel    = db.Column(db.String(100), nullable=False)
     tugas    = db.Column(db.String(200), nullable=False)
     deadline = db.Column(db.String(20), nullable=False)
+    jam      = db.Column(db.String(5), default="00:00")
     user_id  = db.Column(db.Integer, db.ForeignKey("user.id"), nullable=False)
 
 with app.app_context():
     db.create_all()
 
 # === HELPER ===
-def hitung_sisa_hari(deadline_str):
+def hitung_sisa_hari(deadline_str, jam_str="00:00"):
     try:
-        deadline = datetime.strptime(deadline_str, "%d-%m-%Y")
-        hari_ini = datetime.now().replace(hour=0, minute=0, second=0, microsecond=0)
-        return (deadline - hari_ini).days
+        waktu_str = f"{deadline_str} {jam_str}"
+        deadline  = datetime.strptime(waktu_str, "%d-%m-%Y %H:%M")
+        sekarang  = datetime.now()
+        selisih   = deadline - sekarang
+        total_menit = int(selisih.total_seconds() / 60)
+        return total_menit  # Kembalikan dalam menit
     except ValueError:
         return None
 
-def info_deadline(sisa):
-    if sisa is None:
+def info_deadline(total_menit):
+    if total_menit is None:
         return "abu", "—"
-    elif sisa < 0:
-        return "merah", f"Lewat {abs(sisa)} hari!"
-    elif sisa == 0:
-        return "merah", "Hari ini!"
-    elif sisa == 1:
-        return "merah", "Besok!"
-    elif sisa <= 5:
-        return "kuning", f"{sisa} hari lagi"
+    elif total_menit < 0:
+        return "merah", "Lewat deadline!"
+    elif total_menit < 60:
+        return "merah", f"{total_menit} menit lagi"
+    elif total_menit < 1440:  # kurang dari 1 hari
+        jam  = total_menit // 60
+        mnt  = total_menit % 60
+        return "merah", f"{jam} jam {mnt} menit lagi"
+    elif total_menit < 7200:  # kurang dari 5 hari
+        hari = total_menit // 1440
+        return "kuning", f"{hari} hari lagi"
     else:
-        return "hijau", f"{sisa} hari lagi"
+        hari = total_menit // 1440
+        return "hijau", f"{hari} hari lagi"
 
 def login_required(f):
     from functools import wraps
@@ -119,13 +127,14 @@ def get_pr():
     tugas_list = Tugas.query.filter_by(user_id=session["user_id"]).all()
     result = []
     for t in tugas_list:
-        sisa           = hitung_sisa_hari(t.deadline)
-        status, info   = info_deadline(sisa)
+        total_menit    = hitung_sisa_hari(t.deadline, t.jam or "00:00")
+        status, info   = info_deadline(total_menit)
         result.append({
             "id"      : t.id,
             "mapel"   : t.mapel,
             "tugas"   : t.tugas,
             "deadline": t.deadline,
+            "jam"     : t.jam or "00:00",
             "status"  : status,
             "info"    : info
         })
@@ -139,6 +148,7 @@ def tambah_pr():
         mapel   = data["mapel"],
         tugas   = data["tugas"],
         deadline= data["deadline"],
+        jam     = data.get("jam", "00:00"),  # ← Tambah ini
         user_id = session["user_id"]
     )
     db.session.add(tugas)
